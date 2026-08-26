@@ -191,154 +191,162 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2.39.0"></script>
     <script>
         const SUPABASE_URL = 'https://bixakkbfwrdfzunyfqcy.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_BMQ0JuXR5FuoS-M_EpcBjQ_bPraA7nt';
 
-        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-        const itemInput = document.getElementById('itemInput');
-        const addBtn = document.getElementById('addBtn');
-        const itemsList = document.getElementById('itemsList');
-        const emptyMessage = document.getElementById('emptyMessage');
-        const totalCount = document.getElementById('totalCount');
-        const completedCount = document.getElementById('completedCount');
-        const remainingCount = document.getElementById('remainingCount');
-
-        let items = [];
-        let isLoading = true;
-
-        async function loadItems() {
-            try {
-                const { data, error } = await supabase
-                    .from('shopping_items')
-                    .select('*')
-                    .order('created_at', { ascending: true });
-
-                if (error) throw error;
-                items = data || [];
-                renderItems();
-            } catch (error) {
-                console.error('Failed to load items:', error);
-                emptyMessage.textContent = '데이터를 불러오는데 실패했습니다.';
-                emptyMessage.style.display = 'block';
-            } finally {
-                isLoading = false;
+        let client;
+        setTimeout(() => {
+            if (window.supabase && window.supabase.createClient) {
+                client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                initApp();
             }
-        }
+        }, 100);
 
-        function renderItems() {
-            itemsList.innerHTML = '';
+        function initApp() {
+            const itemInput = document.getElementById('itemInput');
+            const addBtn = document.getElementById('addBtn');
+            const itemsList = document.getElementById('itemsList');
+            const emptyMessage = document.getElementById('emptyMessage');
+            const totalCount = document.getElementById('totalCount');
+            const completedCount = document.getElementById('completedCount');
+            const remainingCount = document.getElementById('remainingCount');
 
-            if (items.length === 0) {
-                emptyMessage.style.display = 'block';
-            } else {
-                emptyMessage.style.display = 'none';
-                items.forEach((item) => {
-                    const li = document.createElement('li');
-                    li.className = `item ${item.completed ? 'completed' : ''}`;
-                    li.dataset.id = item.id;
+            let items = [];
+            let isLoading = true;
 
-                    const checkbox = document.createElement('input');
-                    checkbox.type = 'checkbox';
-                    checkbox.checked = item.completed;
-                    checkbox.addEventListener('change', () => toggleItem(item.id));
+            async function loadItems() {
+                try {
+                    const { data, error } = await client
+                        .from('shopping_items')
+                        .select('*')
+                        .order('created_at', { ascending: true });
 
-                    const text = document.createElement('span');
-                    text.className = 'item-text';
-                    text.textContent = item.text;
-
-                    const deleteBtn = document.createElement('button');
-                    deleteBtn.className = 'delete-btn';
-                    deleteBtn.textContent = '삭제';
-                    deleteBtn.addEventListener('click', () => deleteItem(item.id));
-
-                    li.appendChild(checkbox);
-                    li.appendChild(text);
-                    li.appendChild(deleteBtn);
-                    itemsList.appendChild(li);
-                });
+                    if (error) throw error;
+                    items = data || [];
+                    renderItems();
+                } catch (error) {
+                    console.error('Failed to load items:', error);
+                    emptyMessage.textContent = '데이터를 불러오는데 실패했습니다.';
+                    emptyMessage.style.display = 'block';
+                } finally {
+                    isLoading = false;
+                }
             }
 
-            updateStats();
-        }
+            function renderItems() {
+                itemsList.innerHTML = '';
 
-        async function addItem() {
-            const text = itemInput.value.trim();
-            if (text === '' || isLoading) return;
+                if (items.length === 0) {
+                    emptyMessage.style.display = 'block';
+                } else {
+                    emptyMessage.style.display = 'none';
+                    items.forEach((item) => {
+                        const li = document.createElement('li');
+                        li.className = `item ${item.completed ? 'completed' : ''}`;
+                        li.dataset.id = item.id;
 
-            try {
-                const { data, error } = await supabase
-                    .from('shopping_items')
-                    .insert([{ text, completed: false }])
-                    .select();
+                        const checkbox = document.createElement('input');
+                        checkbox.type = 'checkbox';
+                        checkbox.checked = item.completed;
+                        checkbox.addEventListener('change', () => toggleItem(item.id));
 
-                if (error) throw error;
+                        const text = document.createElement('span');
+                        text.className = 'item-text';
+                        text.textContent = item.text;
 
-                items.push(data[0]);
-                itemInput.value = '';
-                itemInput.focus();
-                renderItems();
-            } catch (error) {
-                console.error('Failed to add item:', error);
-                alert('아이템 추가에 실패했습니다.');
+                        const deleteBtn = document.createElement('button');
+                        deleteBtn.className = 'delete-btn';
+                        deleteBtn.textContent = '삭제';
+                        deleteBtn.addEventListener('click', () => deleteItem(item.id));
+
+                        li.appendChild(checkbox);
+                        li.appendChild(text);
+                        li.appendChild(deleteBtn);
+                        itemsList.appendChild(li);
+                    });
+                }
+
+                updateStats();
             }
-        }
 
-        async function deleteItem(id) {
-            try {
-                const { error } = await supabase
-                    .from('shopping_items')
-                    .delete()
-                    .eq('id', id);
+            async function addItem() {
+                const text = itemInput.value.trim();
+                if (text === '' || isLoading) return;
 
-                if (error) throw error;
+                try {
+                    const { data, error } = await client
+                        .from('shopping_items')
+                        .insert([{ text, completed: false }])
+                        .select();
 
-                items = items.filter(item => item.id !== id);
-                renderItems();
-            } catch (error) {
-                console.error('Failed to delete item:', error);
-                alert('아이템 삭제에 실패했습니다.');
+                    if (error) throw error;
+
+                    items.push(data[0]);
+                    itemInput.value = '';
+                    itemInput.focus();
+                    renderItems();
+                } catch (error) {
+                    console.error('Failed to add item:', error);
+                    alert('아이템 추가에 실패했습니다.');
+                }
             }
-        }
 
-        async function toggleItem(id) {
-            const item = items.find(i => i.id === id);
-            if (!item) return;
+            async function deleteItem(id) {
+                try {
+                    const { error } = await client
+                        .from('shopping_items')
+                        .delete()
+                        .eq('id', id);
 
-            try {
-                const { error } = await supabase
-                    .from('shopping_items')
-                    .update({ completed: !item.completed })
-                    .eq('id', id);
+                    if (error) throw error;
 
-                if (error) throw error;
-
-                item.completed = !item.completed;
-                renderItems();
-            } catch (error) {
-                console.error('Failed to toggle item:', error);
-                alert('아이템 상태 변경에 실패했습니다.');
+                    items = items.filter(item => item.id !== id);
+                    renderItems();
+                } catch (error) {
+                    console.error('Failed to delete item:', error);
+                    alert('아이템 삭제에 실패했습니다.');
+                }
             }
+
+            async function toggleItem(id) {
+                const item = items.find(i => i.id === id);
+                if (!item) return;
+
+                try {
+                    const { error } = await client
+                        .from('shopping_items')
+                        .update({ completed: !item.completed })
+                        .eq('id', id);
+
+                    if (error) throw error;
+
+                    item.completed = !item.completed;
+                    renderItems();
+                } catch (error) {
+                    console.error('Failed to toggle item:', error);
+                    alert('아이템 상태 변경에 실패했습니다.');
+                }
+            }
+
+            function updateStats() {
+                const total = items.length;
+                const completed = items.filter(item => item.completed).length;
+                const remaining = total - completed;
+
+                totalCount.textContent = total;
+                completedCount.textContent = completed;
+                remainingCount.textContent = remaining;
+            }
+
+            addBtn.addEventListener('click', addItem);
+            itemInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') addItem();
+            });
+
+            loadItems();
         }
-
-        function updateStats() {
-            const total = items.length;
-            const completed = items.filter(item => item.completed).length;
-            const remaining = total - completed;
-
-            totalCount.textContent = total;
-            completedCount.textContent = completed;
-            remainingCount.textContent = remaining;
-        }
-
-        addBtn.addEventListener('click', addItem);
-        itemInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') addItem();
-        });
-
-        loadItems();
     </script>
 </body>
 </html>
